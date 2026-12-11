@@ -22,7 +22,7 @@ export default function SnowCursor() {
     const ctx = canvas.getContext("2d")!;
     let w = 0;
     let h = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = 1;
     const parts: P[] = [];
     const mouse = { x: -999, y: -999, px: -999, py: -999, active: false };
     let wind = 0;
@@ -53,7 +53,7 @@ export default function SnowCursor() {
       glyph: false,
     });
 
-    const count = Math.round(Math.min(150, (w * h) / 11000));
+    const count = Math.round(Math.min(45, Math.max(18, (w * h) / 32000)));
     for (let i = 0; i < count; i++) parts.push(ambient(true));
 
     const spawn = (x: number, y: number, kind: 1 | 2, speed: number) => {
@@ -107,15 +107,11 @@ export default function SnowCursor() {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "#e6f6ff";
-        ctx.shadowColor = "#7fd0ff";
-        ctx.shadowBlur = 10;
         ctx.fillText("❄", 0, 0);
       } else {
         ctx.beginPath();
         ctx.arc(0, 0, p.r, 0, Math.PI * 2);
         ctx.fillStyle = "#ffffff";
-        ctx.shadowColor = "#9fdcff";
-        ctx.shadowBlur = p.kind === 0 ? 4 : 10;
         ctx.fill();
       }
       ctx.restore();

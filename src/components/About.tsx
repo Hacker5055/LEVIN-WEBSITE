@@ -4,8 +4,8 @@ import { SectionTitle } from "./Collections";
 import { Ushanka } from "./Icons";
 
 const stats = [
-  { k: "0", v: "مشاهدات صاعدة", icon: "📉" },
-  { k: "100%", v: "مو طايق نفسه", icon: "😮‍💨" },
+  { k: "KSA", v: "صانع محتوى سعودي", icon: "🇸🇦" },
+  { k: "TikTok", v: "أنزّل فيه أكثر شي", icon: "🎵" },
   { k: "∞", v: "ثلج وبرد", icon: "❄️" },
 ];
 
@@ -47,12 +47,11 @@ export default function About() {
               أنا <span className="ice-text">ليفن</span> 👋
             </h3>
             <p className="mt-5 text-lg leading-loose text-frost/85 md:text-xl">
-              صانع محتوى <b className="text-ice">غير صاعد</b>، ومو طايق نفسي بصراحة 😂 بس كل يوم أصحى وأقول
-              «يالله نسوي شي جديد»، يمكن يوم من الأيام يطلع لنا حظ.
+              صانع محتوى <b className="text-ice">سعودي</b> دخل صناعة المحتوى بالخطأ الصدق 😅
+              وأنزّل <b className="text-ice">تيك توك</b> أكثر شي!
             </p>
             <p className="mt-3 text-lg leading-loose text-frost/70">
-              أحب الشتا والبرد، وأعشق أجواء الصيد والقبعة الروسية، وبين لعبة وأنمي أسوي محتوى على قدّي. لو
-              عجبك اللي أسويه، تابعني وادعمني، وإن ما عجبك.. عادي، أنا أول واحد ما عجبني 😅
+              وشكراً لـ <b className="text-ice">Tivix</b> على الموقع الحلو ذا ❄️
             </p>
 
             <div className="mt-7 grid grid-cols-3 gap-3">

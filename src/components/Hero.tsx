@@ -30,22 +30,26 @@ export default function Hero() {
   useEffect(() => {
     const el = root.current!;
     let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+    const loop = () => {
+      cx += (tx - cx) * 0.08;
+      cy += (ty - cy) * 0.08;
+      el.style.setProperty("--mx", cx.toFixed(4));
+      el.style.setProperty("--my", cy.toFixed(4));
+      if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) {
+        raf = requestAnimationFrame(loop);
+      } else {
+        raf = 0;
+      }
+    };
     const onMove = (e: PointerEvent) => {
       tx = (e.clientX / window.innerWidth - 0.5) * 2;
       ty = (e.clientY / window.innerHeight - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(loop);
     };
     const onScroll = () => {
       el.style.setProperty("--sy", String(Math.min(window.scrollY, 900)));
     };
-    const loop = () => {
-      cx += (tx - cx) * 0.07;
-      cy += (ty - cy) * 0.07;
-      el.style.setProperty("--mx", cx.toFixed(4));
-      el.style.setProperty("--my", cy.toFixed(4));
-      raf = requestAnimationFrame(loop);
-    };
-    loop();
-    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
@@ -64,7 +68,7 @@ export default function Hero() {
     >
       <style>{`
         @keyframes letterIn { 0% { opacity:0; transform: translateZ(-300px) rotateX(-90deg) translateY(80px);} 100% { opacity:1; transform:none; } }
-        @keyframes portraitIn { 0% { opacity:0; transform: translateY(120px) scale(.85); filter: blur(20px) } 100% { opacity:1; transform:none; filter: blur(0) } }
+        @keyframes portraitIn { 0% { opacity:0; transform: translateY(80px) scale(.92); } 100% { opacity:1; transform:none; } }
         @keyframes glowPulse { 0%,100% { opacity:.55; transform: scale(1) } 50% { opacity:.9; transform: scale(1.12) } }
         @keyframes orbit { from { transform: rotateX(var(--rx)) rotateY(var(--ry,0deg)) rotateZ(0deg);} to { transform: rotateX(var(--rx)) rotateY(var(--ry,0deg)) rotateZ(360deg);} }
         @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(14px) } }
@@ -128,7 +132,6 @@ export default function Hero() {
         style={{
           background: "radial-gradient(circle, rgba(159,220,255,.55), rgba(106,167,255,.18) 45%, transparent 70%)",
           animation: "glowPulse 5s ease-in-out infinite",
-          filter: "blur(10px)",
         }}
       />
 
@@ -198,8 +201,8 @@ export default function Hero() {
           ))}
         </h1>
 
-        <p className="font-ar mt-2 max-w-2xl text-2xl text-frost/90 md:text-4xl" style={{ animation: "portraitIn 1.2s ease 1.1s both" }}>
-          صانع محتوى.. <span className="ice-text">غير صاعد</span> ومو طايق نفسه 😮‍💨
+        <p className="font-ar mt-2 max-w-2xl text-xl text-frost/90 md:text-3xl" style={{ animation: "portraitIn 1s ease .8s both" }}>
+          صانع محتوى <span className="ice-text">سعودي</span> دخل صناعة المحتوى بالخطأ الصدق 😅
         </p>
 
         <div className="flex-1" />

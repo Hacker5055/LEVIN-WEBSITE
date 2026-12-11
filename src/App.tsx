@@ -14,7 +14,6 @@ export default function App() {
       <div className="aurora a1" />
       <div className="aurora a2" />
       <div className="aurora a3" />
-      <div className="grain" />
       <SnowCursor />
 
       <main>
