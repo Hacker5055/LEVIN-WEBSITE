@@ -6,7 +6,7 @@ import { Ushanka } from "./Icons";
 const stats = [
   { k: "KSA", v: "صانع محتوى سعودي", icon: "🇸🇦" },
   { k: "TikTok", v: "أنزّل فيه أكثر شي", icon: "🎵" },
-  { k: "∞", v: "ثلج وبرد", icon: "❄️" },
+  { k: "∞", v: "أجواء غابات", icon: "🌲" },
 ];
 
 export default function About() {
@@ -51,7 +51,7 @@ export default function About() {
               وأنزّل <b className="text-ice">تيك توك</b> أكثر شي!
             </p>
             <p className="mt-3 text-lg leading-loose text-frost/70">
-              وشكراً لـ <b className="text-ice">Tivix</b> على الموقع الحلو ذا ❄️
+              وشكراً لـ <b className="text-ice">Tivix</b> على الموقع الحلو ذا 🌲
             </p>
 
             <div className="mt-7 grid grid-cols-3 gap-3">

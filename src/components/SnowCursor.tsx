@@ -8,11 +8,11 @@ type P = {
   r: number;
   life: number;
   max: number;
-  kind: 0 | 1 | 2; // 0 ambient, 1 trail, 2 burst
+  kind: 0 | 1; // 0 ambient forest mote, 1 sniper shot spark
   rot: number;
-  vr: number;
-  glyph: boolean;
 };
+
+type ShotRing = { x: number; y: number; r: number; life: number; max: number };
 
 export default function SnowCursor() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -22,152 +22,136 @@ export default function SnowCursor() {
     const ctx = canvas.getContext("2d")!;
     let w = 0;
     let h = 0;
-    const dpr = 1;
     const parts: P[] = [];
-    const mouse = { x: -999, y: -999, px: -999, py: -999, active: false };
-    let wind = 0;
+    const rings: ShotRing[] = [];
+    const mouse = { x: -999, y: -999, active: false, recoil: 0 };
     let raf = 0;
 
     const resize = () => {
       w = window.innerWidth;
       h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+      canvas.width = w;
+      canvas.height = h;
       canvas.style.width = w + "px";
       canvas.style.height = h + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
-    const ambient = (initial = false): P => ({
-      x: Math.random() * w,
-      y: initial ? Math.random() * h : -10,
-      vx: (Math.random() - 0.5) * 0.4,
-      vy: 0.4 + Math.random() * 1.2,
-      r: 0.8 + Math.random() * 2.6,
-      life: 0,
-      max: Infinity,
-      kind: 0,
-      rot: Math.random() * 6,
-      vr: (Math.random() - 0.5) * 0.02,
-      glyph: false,
-    });
-
-    const count = Math.round(Math.min(45, Math.max(18, (w * h) / 32000)));
-    for (let i = 0; i < count; i++) parts.push(ambient(true));
-
-    const spawn = (x: number, y: number, kind: 1 | 2, speed: number) => {
-      const a = Math.random() * Math.PI * 2;
-      const s = Math.random() * speed;
-      parts.push({
-        x,
-        y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s - (kind === 2 ? 1 : 0),
-        r: kind === 2 ? 4 + Math.random() * 9 : 3 + Math.random() * 7,
-        life: 0,
-        max: kind === 2 ? 60 + Math.random() * 40 : 50 + Math.random() * 40,
-        kind,
-        rot: Math.random() * 6,
-        vr: (Math.random() - 0.5) * 0.15,
-        glyph: Math.random() > 0.35,
-      });
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(loop);
     };
 
     const onMove = (e: PointerEvent) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
       mouse.active = true;
-      const dx = mouse.x - mouse.px;
-      const dy = mouse.y - mouse.py;
-      const d = Math.hypot(dx, dy);
-      if (mouse.px > -900 && d > 6) {
-        const n = Math.min(3, Math.ceil(d / 25));
-        for (let i = 0; i < n; i++) spawn(mouse.x - dx * (i / n), mouse.y - dy * (i / n), 1, 1.4);
-      }
-      wind = Math.max(-1.2, Math.min(1.2, dx * 0.04));
-      mouse.px = mouse.x;
-      mouse.py = mouse.y;
+      kick();
     };
     const onDown = (e: PointerEvent) => {
-      for (let i = 0; i < 26; i++) spawn(e.clientX, e.clientY, 2, 6);
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+      mouse.recoil = 1;
+      rings.push({ x: e.clientX, y: e.clientY, r: 8, life: 0, max: 20 });
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 2.5 + Math.random() * 4.5;
+        parts.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          r: 1.5 + Math.random() * 2,
+          life: 0,
+          max: 16 + Math.random() * 10,
+          kind: 1,
+          rot: a,
+        });
+      }
+      kick();
     };
     const onLeave = () => {
       mouse.active = false;
-      mouse.px = -999;
+      kick();
     };
 
-    const drawFlake = (p: P, alpha: number) => {
+    const drawSniper = (x: number, y: number, recoil: number) => {
+      const gap = 7 + recoil * 8;
+      const len = 13 + recoil * 4;
+      const rad = 16 + recoil * 7;
       ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.globalAlpha = alpha;
-      if (p.glyph) {
-        ctx.font = `${p.r * 2.4}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "#e6f6ff";
-        ctx.fillText("❄", 0, 0);
-      } else {
-        ctx.beginPath();
-        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-      }
+      ctx.translate(x, y);
+      // outer scope ring
+      ctx.strokeStyle = recoil > 0.2 ? "rgba(255,95,109,0.9)" : "rgba(159,220,255,0.75)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      // crosshair ticks
+      ctx.beginPath();
+      ctx.moveTo(-gap - len, 0);
+      ctx.lineTo(-gap, 0);
+      ctx.moveTo(gap, 0);
+      ctx.lineTo(gap + len, 0);
+      ctx.moveTo(0, -gap - len);
+      ctx.lineTo(0, -gap);
+      ctx.moveTo(0, gap);
+      ctx.lineTo(0, gap + len);
+      ctx.stroke();
+      // center laser dot
+      ctx.fillStyle = recoil > 0.2 ? "#ff5f6d" : "#ff4d5a";
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     };
 
     const loop = () => {
+      raf = 0;
       ctx.clearRect(0, 0, w, h);
-      wind *= 0.96;
+      mouse.recoil *= 0.8;
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
-        if (p.kind === 0) {
-          p.x += p.vx + wind * (p.r * 0.5) + Math.sin((p.y + p.rot * 100) * 0.01) * 0.3;
-          p.y += p.vy;
-          // repel from cursor softly
-          if (mouse.active) {
-            const dx = p.x - mouse.x;
-            const dy = p.y - mouse.y;
-            const d2 = dx * dx + dy * dy;
-            if (d2 < 14000) {
-              const f = (1 - d2 / 14000) * 2.2;
-              p.x += (dx / Math.sqrt(d2 + 1)) * f;
-              p.y += (dy / Math.sqrt(d2 + 1)) * f;
-            }
-          }
-          if (p.y > h + 10 || p.x < -20 || p.x > w + 20) {
-            Object.assign(p, ambient());
-          }
-          drawFlake(p, 0.35 + p.r / 5);
-        } else {
-          p.life++;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vx *= 0.97;
-          p.vy = p.vy * 0.97 + 0.04;
-          p.rot += p.vr;
-          const a = 1 - p.life / p.max;
-          if (a <= 0) {
-            parts.splice(i, 1);
-            continue;
-          }
-          drawFlake(p, a);
+        p.life++;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.9;
+        p.vy *= 0.9;
+        const a = 1 - p.life / p.max;
+        if (a <= 0) {
+          parts.splice(i, 1);
+          continue;
         }
-      }
-      // cursor glow
-      if (mouse.active) {
-        const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 60);
-        g.addColorStop(0, "rgba(159,220,255,0.22)");
-        g.addColorStop(1, "rgba(159,220,255,0)");
-        ctx.fillStyle = g;
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = "#ffd6a0";
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(mouse.x, mouse.y, 60, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 1.8, p.y - p.vy * 1.8);
+        ctx.stroke();
       }
-      raf = requestAnimationFrame(loop);
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const r = rings[i];
+        r.life++;
+        r.r += 2.6;
+        const a = 1 - r.life / r.max;
+        if (a <= 0) {
+          rings.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = a * 0.85;
+        ctx.strokeStyle = "#ff5f6d";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (mouse.active) drawSniper(mouse.x, mouse.y, mouse.recoil);
+      if (parts.length > 0 || rings.length > 0 || mouse.recoil > 0.03) {
+        raf = requestAnimationFrame(loop);
+      }
     };
-    loop();
 
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", onMove);

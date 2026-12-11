@@ -11,9 +11,6 @@ export default function App() {
   return (
     <div className="relative">
       <div className="bg-scene" />
-      <div className="aurora a1" />
-      <div className="aurora a2" />
-      <div className="aurora a3" />
       <SnowCursor />
 
       <main>

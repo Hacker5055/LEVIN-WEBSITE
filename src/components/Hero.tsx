@@ -1,22 +1,6 @@
-import { useEffect, useRef } from "react";
 import { Ushanka, Rifle, Crosshair, Arrow } from "./Icons";
 
 const LETTERS = ["L", "E", "V", "I", "N"];
-
-function Cube({ s, d, className, style }: { s: number; d: number; className?: string; style?: React.CSSProperties }) {
-  return (
-    <div className={className} style={{ perspective: 600, ...style }}>
-      <div className="cube" style={{ ["--s" as string]: `${s}px`, ["--d" as string]: `${d}s` }}>
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-    </div>
-  );
-}
 
 const Pine = ({ x, h, o }: { x: number; h: number; o: number }) => (
   <g transform={`translate(${x} ${600 - h})`} opacity={o}>
@@ -25,134 +9,56 @@ const Pine = ({ x, h, o }: { x: number; h: number; o: number }) => (
 );
 
 export default function Hero() {
-  const root = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const el = root.current!;
-    let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
-    const loop = () => {
-      cx += (tx - cx) * 0.08;
-      cy += (ty - cy) * 0.08;
-      el.style.setProperty("--mx", cx.toFixed(4));
-      el.style.setProperty("--my", cy.toFixed(4));
-      if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) {
-        raf = requestAnimationFrame(loop);
-      } else {
-        raf = 0;
-      }
-    };
-    const onMove = (e: PointerEvent) => {
-      tx = (e.clientX / window.innerWidth - 0.5) * 2;
-      ty = (e.clientY / window.innerHeight - 0.5) * 2;
-      if (!raf) raf = requestAnimationFrame(loop);
-    };
-    const onScroll = () => {
-      el.style.setProperty("--sy", String(Math.min(window.scrollY, 900)));
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, []);
-
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
   return (
-    <section
-      ref={root}
-      className="relative min-h-screen w-full overflow-hidden"
-      style={{ ["--mx" as string]: 0, ["--my" as string]: 0, ["--sy" as string]: 0 }}
-    >
+    <section className="relative min-h-screen w-full overflow-hidden">
       <style>{`
-        @keyframes letterIn { 0% { opacity:0; transform: translateZ(-300px) rotateX(-90deg) translateY(80px);} 100% { opacity:1; transform:none; } }
-        @keyframes portraitIn { 0% { opacity:0; transform: translateY(80px) scale(.92); } 100% { opacity:1; transform:none; } }
-        @keyframes glowPulse { 0%,100% { opacity:.55; transform: scale(1) } 50% { opacity:.9; transform: scale(1.12) } }
-        @keyframes orbit { from { transform: rotateX(var(--rx)) rotateY(var(--ry,0deg)) rotateZ(0deg);} to { transform: rotateX(var(--rx)) rotateY(var(--ry,0deg)) rotateZ(360deg);} }
-        @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(14px) } }
+        @keyframes letterIn { 0% { opacity:0; transform: translateY(30px);} 100% { opacity:1; transform:none; } }
+        @keyframes portraitIn { 0% { opacity:0; transform: translateY(40px); } 100% { opacity:1; transform:none; } }
+        @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(10px) } }
       `}</style>
 
       {/* Giant outlined word behind */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-[8%] flex select-none justify-center font-display"
-        style={{
-          transform: "translate3d(calc(var(--mx) * -30px), calc(var(--my) * -18px - var(--sy) * 0.15px), 0)",
-        }}
-        aria-hidden
-      >
-        <span className="stroke-text text-[34vw] leading-none opacity-40 md:text-[26vw]" dir="ltr">
+      <div className="pointer-events-none absolute inset-x-0 top-[6%] flex select-none justify-center font-display" aria-hidden>
+        <span className="stroke-text text-[34vw] leading-none opacity-35 md:text-[26vw]" dir="ltr">
           LEVIN
         </span>
       </div>
 
-      {/* Orbit rings */}
-      <div
-        className="pointer-events-none absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2"
-        style={{ perspective: 1000, transform: "translate3d(calc(-50% + var(--mx) * 18px), calc(-50% + var(--my) * 12px), 0)" }}
-        aria-hidden
-      >
-        <div className="relative h-[min(92vw,760px)] w-[min(92vw,760px)] preserve-3d">
-          <div className="ring3d inset-0" style={{ ["--rx" as string]: "72deg", animation: "orbit 22s linear infinite" }} />
-          <div className="ring3d inset-[8%]" style={{ ["--rx" as string]: "72deg", ["--ry" as string]: "35deg", animation: "orbit 30s linear infinite reverse", borderStyle: "dashed" }} />
-          <div className="ring3d inset-[18%]" style={{ ["--rx" as string]: "72deg", ["--ry" as string]: "-40deg", animation: "orbit 16s linear infinite" }} />
-        </div>
-      </div>
-
-      {/* Floating 3D cubes */}
-      <Cube s={70} d={20} className="pointer-events-none absolute right-[8%] top-[18%] hidden md:block" style={{ transform: "translate3d(calc(var(--mx) * 50px), calc(var(--my) * 40px), 0)" }} />
-      <Cube s={44} d={14} className="pointer-events-none absolute left-[10%] top-[30%] hidden md:block" style={{ transform: "translate3d(calc(var(--mx) * -70px), calc(var(--my) * -30px), 0)" }} />
-      <Cube s={96} d={28} className="pointer-events-none absolute left-[6%] bottom-[22%] hidden lg:block" style={{ transform: "translate3d(calc(var(--mx) * -40px), calc(var(--my) * 50px), 0)" }} />
-      <Cube s={36} d={12} className="pointer-events-none absolute right-[14%] bottom-[28%] hidden md:block" style={{ transform: "translate3d(calc(var(--mx) * 80px), calc(var(--my) * -40px), 0)" }} />
-
       {/* Glass ushanka badge */}
-      <div
-        className="pointer-events-none absolute left-[5%] top-[14%] hidden md:block"
-        style={{ transform: "translate3d(calc(var(--mx) * -45px), calc(var(--my) * -25px), 0)" }}
-      >
-        <div className="glass floaty rounded-[2rem] p-5" style={{ ["--r" as string]: "-8deg" }}>
-          <Ushanka className="h-24 w-24 drop-shadow-[0_0_18px_rgba(159,220,255,.6)]" />
+      <div className="pointer-events-none absolute left-[5%] top-[14%] hidden md:block">
+        <div className="glass rounded-[2rem] p-5" style={{ transform: "rotate(-8deg)" }}>
+          <Ushanka className="h-20 w-20" />
         </div>
       </div>
 
       {/* Glass rifle */}
-      <div
-        className="pointer-events-none absolute bottom-[26%] right-[3%] hidden lg:block"
-        style={{ transform: "translate3d(calc(var(--mx) * 55px), calc(var(--my) * 20px), 0) rotate(-14deg)" }}
-      >
-        <div className="glass floaty rounded-[2rem] px-6 py-4" style={{ ["--r" as string]: "0deg", animationDelay: "-3s" }}>
-          <Rifle className="w-72 drop-shadow-[0_0_14px_rgba(159,220,255,.5)]" />
+      <div className="pointer-events-none absolute bottom-[26%] right-[3%] hidden lg:block" style={{ transform: "rotate(-14deg)" }}>
+        <div className="glass rounded-[2rem] px-6 py-4">
+          <Rifle className="w-64" />
         </div>
       </div>
 
-      {/* Glow behind portrait */}
+      {/* Subtle glow behind portrait */}
       <div
-        className="pointer-events-none absolute left-1/2 top-[48%] h-[60vmin] w-[60vmin] -translate-x-1/2 -translate-y-1/2 rounded-full"
+        className="pointer-events-none absolute left-1/2 bottom-[6%] h-[52vmin] w-[52vmin] -translate-x-1/2 rounded-full"
         style={{
-          background: "radial-gradient(circle, rgba(159,220,255,.55), rgba(106,167,255,.18) 45%, transparent 70%)",
-          animation: "glowPulse 5s ease-in-out infinite",
+          background: "radial-gradient(circle, rgba(159,220,255,.32), rgba(106,167,255,.08) 48%, transparent 72%)",
         }}
       />
 
-      {/* Portrait (background removed) */}
-      <div
-        className="pointer-events-none absolute bottom-[10%] left-1/2 w-[min(88vw,640px)]"
-        style={{
-          transform: "translate3d(calc(-50% + var(--mx) * 22px), calc(var(--my) * 12px + var(--sy) * -0.08px), 0) rotateY(calc(var(--mx) * 6deg))",
-          perspective: 1000,
-        }}
-      >
+      {/* Portrait lowered so LEVIN and subtitle are clearly readable above */}
+      <div className="pointer-events-none absolute bottom-0 left-1/2 w-[min(78vw,460px)] -translate-x-1/2 translate-y-[4%]">
         <img
-          src="img/me/cut2.webp"
+          src="img/me/hero-char.png"
           alt="LEVIN"
           className="w-full select-none"
           draggable={false}
           style={{
-            animation: "portraitIn 1.6s cubic-bezier(.2,.8,.2,1) .3s both",
-            filter: "drop-shadow(0 0 28px rgba(159,220,255,.55)) drop-shadow(0 0 2px rgba(255,255,255,.7))",
-            WebkitMaskImage: "linear-gradient(to bottom, #000 72%, transparent 100%)",
-            maskImage: "linear-gradient(to bottom, #000 72%, transparent 100%)",
+            animation: "portraitIn .9s cubic-bezier(.2,.8,.2,1) .15s both",
+            WebkitMaskImage: "linear-gradient(to bottom, #000 76%, transparent 100%)",
+            maskImage: "linear-gradient(to bottom, #000 76%, transparent 100%)",
           }}
         />
       </div>
@@ -182,18 +88,16 @@ export default function Hero() {
       <div className="relative z-10 flex min-h-screen flex-col items-center px-5 pb-10 pt-12 text-center">
         <div className="glass mb-3 inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-ice" style={{ animation: "portraitIn 1s ease .1s both" }}>
           <span className="h-2 w-2 animate-pulse rounded-full bg-ice" />
-          أهلين فيك، يا الغالي ❄
+          أهلين فيك، يا الغالي 🌲
         </div>
 
-        <h1 className="font-display mt-1 flex select-none justify-center gap-[0.02em] text-[22vw] leading-[0.95] sm:text-[17vw] md:text-[13vw]" dir="ltr" style={{ perspective: 900 }} aria-label="LEVIN">
+        <h1 className="font-display mt-1 flex select-none justify-center gap-[0.02em] text-[20vw] leading-[0.92] sm:text-[15vw] md:text-[11vw]" dir="ltr" aria-label="LEVIN">
           {LETTERS.map((l, i) => (
             <span
               key={i}
               className="shimmer inline-block"
               style={{
-                animation: `letterIn 1.1s cubic-bezier(.2,.9,.2,1) ${0.15 * i + 0.2}s both, shimmer 5s linear infinite`,
-                filter: "drop-shadow(0 8px 22px rgba(106,167,255,.55))",
-                transform: `translateZ(${i % 2 ? 30 : 0}px)`,
+                animation: `letterIn .7s cubic-bezier(.2,.9,.2,1) ${0.08 * i + 0.1}s both`,
               }}
             >
               {l}
@@ -201,7 +105,7 @@ export default function Hero() {
           ))}
         </h1>
 
-        <p className="font-ar mt-2 max-w-2xl text-xl text-frost/90 md:text-3xl" style={{ animation: "portraitIn 1s ease .8s both" }}>
+        <p className="font-ar mt-2 max-w-2xl rounded-full bg-[#050811]/60 px-5 py-1.5 text-xl text-frost/95 shadow-lg md:text-2xl" style={{ animation: "portraitIn .7s ease .45s both" }}>
           صانع محتوى <span className="ice-text">سعودي</span> دخل صناعة المحتوى بالخطأ الصدق 😅
         </p>
 

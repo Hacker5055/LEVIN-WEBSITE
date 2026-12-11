@@ -24,6 +24,7 @@ export default function MiniGame() {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bg = useRef<HTMLCanvasElement | null>(null);
+  const kickGame = useRef<() => void>(() => {});
   const size = useRef({ w: 800, h: 460 });
 
   const [phase, setPhase] = useState<"idle" | "playing" | "over">("idle");
@@ -37,6 +38,7 @@ export default function MiniGame() {
     parts: [] as Part[],
     pops: [] as Pop[],
     snow: [] as { x: number; y: number; v: number; r: number }[],
+    eyes: [] as { x: number; y: number; s: number; ph: number; sp: number }[],
     mouse: { x: 400, y: 230, inside: false },
     score: 0,
     time: TOTAL_TIME,
@@ -64,63 +66,75 @@ export default function MiniGame() {
     c.height = h;
     const x = c.getContext("2d")!;
     const sky = x.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, "#0a1230");
-    sky.addColorStop(0.6, "#1a2d5c");
-    sky.addColorStop(1, "#3b5a96");
+    sky.addColorStop(0, "#05070e");
+    sky.addColorStop(0.55, "#0d1220");
+    sky.addColorStop(1, "#182032");
     x.fillStyle = sky;
     x.fillRect(0, 0, w, h);
     // moon
-    const mg = x.createRadialGradient(w * 0.8, h * 0.2, 0, w * 0.8, h * 0.2, 90);
-    mg.addColorStop(0, "rgba(255,255,255,.95)");
-    mg.addColorStop(0.25, "rgba(210,235,255,.5)");
-    mg.addColorStop(1, "rgba(160,210,255,0)");
+    const mg = x.createRadialGradient(w * 0.78, h * 0.18, 0, w * 0.78, h * 0.18, 95);
+    mg.addColorStop(0, "rgba(245,248,255,.92)");
+    mg.addColorStop(0.28, "rgba(180,200,235,.4)");
+    mg.addColorStop(1, "rgba(120,150,200,0)");
     x.fillStyle = mg;
     x.beginPath();
-    x.arc(w * 0.8, h * 0.2, 90, 0, 7);
+    x.arc(w * 0.78, h * 0.18, 95, 0, 7);
     x.fill();
     // stars
-    x.fillStyle = "rgba(255,255,255,.7)";
-    for (let i = 0; i < 70; i++) x.fillRect(Math.random() * w, Math.random() * h * 0.6, 1.5, 1.5);
-    // far mountains
-    x.fillStyle = "#223a73";
-    x.beginPath();
-    x.moveTo(0, h * 0.7);
-    const pts = [0, 0.62, 0.12, 0.46, 0.22, 0.6, 0.36, 0.38, 0.5, 0.62, 0.64, 0.44, 0.78, 0.6, 0.9, 0.48, 1, 0.62];
-    for (let i = 0; i < pts.length; i += 2) x.lineTo(pts[i] * w, pts[i + 1] * h);
-    x.lineTo(w, h);
-    x.lineTo(0, h);
-    x.fill();
-    // near hills
-    x.fillStyle = "#101c3d";
-    x.beginPath();
-    x.moveTo(0, h * 0.8);
-    for (let i = 0; i <= 20; i++) x.lineTo((i / 20) * w, h * 0.78 + Math.sin(i * 0.9) * 18);
-    x.lineTo(w, h);
-    x.lineTo(0, h);
-    x.fill();
-    // pines
-    x.fillStyle = "#070d20";
-    for (let i = 0; i < Math.floor(w / 46); i++) {
-      const px = i * 46 + 14 + Math.random() * 20;
-      const ph = 50 + Math.random() * 50;
-      const by = h * 0.86;
+    x.fillStyle = "rgba(255,255,255,.55)";
+    for (let i = 0; i < 45; i++) x.fillRect(Math.random() * w, Math.random() * h * 0.45, 1.4, 1.4);
+    // far misty forest layer
+    x.fillStyle = "#101726";
+    for (let i = 0; i < Math.floor(w / 28); i++) {
+      const tx = i * 28 + Math.random() * 14;
+      const th = 110 + Math.random() * 90;
+      const by = h * 0.88;
+      x.fillRect(tx - 4, by - th, 8, th);
       x.beginPath();
-      x.moveTo(px, by - ph);
-      x.lineTo(px + ph * 0.28, by - ph * 0.3);
-      x.lineTo(px + ph * 0.14, by - ph * 0.3);
-      x.lineTo(px + ph * 0.34, by);
-      x.lineTo(px - ph * 0.34, by);
-      x.lineTo(px - ph * 0.14, by - ph * 0.3);
-      x.lineTo(px - ph * 0.28, by - ph * 0.3);
+      x.moveTo(tx, by - th - 25);
+      x.lineTo(tx + 24, by - th * 0.35);
+      x.lineTo(tx - 24, by - th * 0.35);
       x.fill();
     }
-    // ground
+    // forest fog band
+    const fog = x.createLinearGradient(0, h * 0.55, 0, h * 0.9);
+    fog.addColorStop(0, "rgba(180,200,230,0)");
+    fog.addColorStop(0.6, "rgba(160,185,220,0.1)");
+    fog.addColorStop(1, "rgba(10,14,22,0)");
+    x.fillStyle = fog;
+    x.fillRect(0, h * 0.55, w, h * 0.35);
+    // foreground tall dark trees
+    x.fillStyle = "#060910";
+    for (let i = 0; i < Math.floor(w / 54); i++) {
+      const px = i * 54 + 12 + Math.random() * 24;
+      const ph = 150 + Math.random() * 120;
+      const by = h * 0.9;
+      x.fillRect(px - 6, by - ph * 0.75, 12, ph * 0.75);
+      for (let k = 0; k < 3; k++) {
+        const ty = by - ph * (0.45 + k * 0.22);
+        const tw = 38 - k * 7;
+        x.beginPath();
+        x.moveTo(px, ty - 48);
+        x.lineTo(px + tw, ty);
+        x.lineTo(px - tw, ty);
+        x.fill();
+      }
+    }
+    // dark forest ground
     const gr = x.createLinearGradient(0, h * 0.86, 0, h);
-    gr.addColorStop(0, "#dcefff");
-    gr.addColorStop(1, "#8fb6e8");
+    gr.addColorStop(0, "#0b111c");
+    gr.addColorStop(1, "#04060b");
     x.fillStyle = gr;
     x.fillRect(0, h * 0.86, w, h * 0.14);
     bg.current = c;
+    // blinking white eyes hidden among the trees
+    g.current.eyes = Array.from({ length: 7 }, (_, i) => ({
+      x: ((i + 0.5) / 7) * w + (Math.random() - 0.5) * 40,
+      y: h * (0.52 + Math.random() * 0.28),
+      s: 4 + Math.random() * 2.5,
+      ph: Math.random() * 6.28,
+      sp: 0.0018 + Math.random() * 0.0016,
+    }));
   }, []);
 
   // resize
@@ -138,11 +152,11 @@ export default function MiniGame() {
       cv.style.height = h + "px";
       cv.getContext("2d")!.setTransform(dpr, 0, 0, dpr, 0, 0);
       buildBg();
-      g.current.snow = Array.from({ length: 70 }, () => ({
+      g.current.snow = Array.from({ length: 28 }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
-        v: 0.4 + Math.random() * 1.2,
-        r: 0.8 + Math.random() * 2,
+        v: 0.2 + Math.random() * 0.5,
+        r: 0.8 + Math.random() * 1.4,
       }));
     };
     apply();
@@ -173,6 +187,7 @@ export default function MiniGame() {
     });
     setPhase("playing");
     sync();
+    kickGame.current();
   }, [sync]);
 
   const finish = useCallback(() => {
@@ -230,12 +245,43 @@ export default function MiniGame() {
       ctx.save();
       ctx.translate(t.x, t.y);
       if (t.kind === "friend") {
-        ctx.font = `${t.r * 2}px serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.shadowColor = "rgba(255,255,255,.8)";
-        ctx.shadowBlur = 14;
-        ctx.fillText("🐧", 0, 2);
+        // Flying crow
+        const dir = t.vx >= 0 ? 1 : -1;
+        const flap = Math.sin(t.t * 11) * t.r * 0.55;
+        ctx.scale(dir, 1);
+        // wings
+        ctx.fillStyle = "#161a24";
+        ctx.strokeStyle = "rgba(210,225,255,0.45)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-4, 0);
+        ctx.quadraticCurveTo(-t.r * 0.55, -t.r * 0.9 + flap, -t.r * 1.05, -flap * 0.7);
+        ctx.quadraticCurveTo(-t.r * 0.4, 4, -2, 4);
+        ctx.fill();
+        ctx.stroke();
+        // body
+        ctx.beginPath();
+        ctx.ellipse(0, 2, t.r * 0.55, t.r * 0.34, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // head
+        ctx.beginPath();
+        ctx.arc(t.r * 0.45, -t.r * 0.16, t.r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // beak
+        ctx.fillStyle = "#8a94a6";
+        ctx.beginPath();
+        ctx.moveTo(t.r * 0.68, -t.r * 0.22);
+        ctx.lineTo(t.r * 0.98, -t.r * 0.12);
+        ctx.lineTo(t.r * 0.68, -t.r * 0.05);
+        ctx.closePath();
+        ctx.fill();
+        // white eye
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(t.r * 0.52, -t.r * 0.2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
       } else if (t.kind === "gold") {
         const gg = ctx.createRadialGradient(0, 0, 2, 0, 0, t.r);
         gg.addColorStop(0, "#fff7c2");
@@ -336,7 +382,23 @@ export default function MiniGame() {
       ctx.save();
       if (s.shake > 0.3) ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake);
       if (bg.current) ctx.drawImage(bg.current, 0, 0, w, h);
-      ctx.fillStyle = "rgba(255,255,255,.8)";
+      // glowing white eyes blinking among the trees
+      s.eyes.forEach((eye) => {
+        const wave = Math.sin(now * eye.sp + eye.ph);
+        const open = Math.max(0, Math.min(1, (wave + 0.15) * 1.4));
+        if (open <= 0.04) return;
+        ctx.save();
+        ctx.globalAlpha = 0.35 + open * 0.65;
+        ctx.fillStyle = "#ffffff";
+        const gap = eye.s * 2.3;
+        const eh = eye.s * 0.65 * open;
+        ctx.beginPath();
+        ctx.ellipse(eye.x - gap * 0.5, eye.y, eye.s, eh, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(eye.x + gap * 0.5, eye.y, eye.s, eh, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.fillStyle = "rgba(210,230,255,.45)";
       s.snow.forEach((f) => {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, 7);
@@ -398,7 +460,17 @@ export default function MiniGame() {
         }
       }
       ctx.restore();
-      raf = requestAnimationFrame(loop);
+      if (g.current.phase === "playing" || g.current.parts.length > 0 || g.current.pops.length > 0) {
+        raf = requestAnimationFrame(loop);
+      } else {
+        raf = 0;
+      }
+    };
+    kickGame.current = () => {
+      if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(loop);
+      }
     };
     raf = requestAnimationFrame(loop);
 
@@ -452,7 +524,7 @@ export default function MiniGame() {
           s.score = Math.max(0, s.score - 20);
           s.combo = 0;
           s.shake = 14;
-          s.pops.push({ x: hit.x, y: hit.y, text: "ليش البطريق؟! -20", life: 1, color: "#ff9aa8" });
+          s.pops.push({ x: hit.x, y: hit.y, text: "ليش الغراب؟! -20", life: 1, color: "#ff9aa8" });
         } else {
           s.hits++;
           s.combo++;
@@ -496,7 +568,7 @@ export default function MiniGame() {
 
   return (
     <section id="game" className="relative mx-auto max-w-5xl px-5 py-24">
-      <SectionTitle en="MINI GAME" title="قنّاص الثلج" sub="لعبة صغيرة تفك بها الملل. صيّد الأهداف قبل لا ينتهي الوقت!" />
+      <SectionTitle en="MINI GAME" title="قنّاص الغابة" sub="لعبة صغيرة تفك بها الملل. صيّد الأهداف وسط الغابة قبل لا ينتهي الوقت!" />
 
       <Reveal>
         <div className="glass rounded-[2rem] p-3 md:p-4">
@@ -528,14 +600,14 @@ export default function MiniGame() {
                       <ul className="mt-3 space-y-1 text-right text-frost/80">
                         <li>🎯 اضغط على الأهداف عشان تصيدها</li>
                         <li>⭐ الهدف الذهبي يعطيك ٣٠ نقطة</li>
-                        <li>🐧 البطريق لا تصيده! يخصم ٢٠</li>
+                        <li>🐦 الغراب لا تصيده! يخصم ٢٠</li>
                         <li>🔫 ٦ طلقات، وتتعبى تلقائي (أو اضغط R)</li>
                         <li>🔥 كل ٣ إصابات متتالية = مضاعف نقاط</li>
                       </ul>
                     </>
                   ) : (
                     <>
-                      <div className="text-5xl">{result.newBest ? "🏆" : "❄️"}</div>
+                      <div className="text-5xl">{result.newBest ? "🏆" : "🌲"}</div>
                       <h3 className="font-ar mt-1 text-4xl">{result.newBest ? "رقم قياسي جديد!" : "خلص الوقت!"}</h3>
                       <div className="font-display mt-2 text-6xl text-ice">{result.score}</div>
                       <div className="mt-2 text-frost/75">
